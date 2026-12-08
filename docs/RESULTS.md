@@ -72,13 +72,25 @@ Each row below needs a reproducible setup and a method before it can move up to 
 
 ## Screenshots
 
-**Coming soon.** Screenshots of the editor, a run in progress and the welcome page.
+Welcome page.
 
-<!-- TODO: add docs/img/editor.png, docs/img/run.png, docs/img/welcome.png
+![Welcome page: Automate the web, one node at a time](img/welcome.png)
+
+Workflow editor with the Flipkart HDMI-cable graph, bottom panel open on the Console tab, and the node toolbar on the right.
+
 ![Workflow editor](img/editor.png)
-![Run in progress](img/run.png)
-![Welcome page](img/welcome.png)
--->
+
+Suggest tab: analyzer findings on the current graph and the intent box that asks for a better one.
+
+![Suggest tab](img/suggest.png)
+
+Console tab: per-node outputs streamed from the running task.
+
+![Console tab](img/console.png)
+
+Browserbase Live View of a completed run (Flipkart search for HDMI cable).
+
+![Live View](img/live-view.png)
 
 ## How to reproduce the measured numbers
 

@@ -216,31 +216,79 @@ Measured numbers are being collected. See [docs/RESULTS.md](./docs/RESULTS.md).
 
 ## Results and screenshots
 
-Charts and screenshots are coming soon. The verified numbers today are the test suite: 15 Vitest tests pass in 1.00 second on the local machine.
+Verified numbers from the committed tree, Node 20 on Windows 11. Charts render inline through GitHub Mermaid.
+
+### Test outcome
+
+```mermaid
+pie showData title Vitest outcome (52 tests, 3.20 s)
+    "Pass" : 47
+    "Fail (intentional, known finding)" : 5
+```
+
+### Tests per file
+
+```mermaid
+xychart-beta
+    title "Vitest tests per file"
+    x-axis ["interpolate", "verification", "graphvalidator", "data (PGlite)", "secrets", "parity"]
+    y-axis "Tests" 0 --> 20
+    bar [19, 11, 9, 7, 5, 1]
+```
+
+The 5 failing tests all live in `interpolate.test.ts` and are prototype-chain probes kept red until the fix lands; see [docs/TESTING.md](./docs/TESTING.md#known-findings).
+
+### Suite growth
+
+```mermaid
+xychart-beta
+    title "Test count and duration over time"
+    x-axis ["Before (2026-12-07)", "After (2026-12-07)"]
+    y-axis "Count / seconds" 0 --> 60
+    bar [15, 52]
+    line [1, 3.2]
+```
+
+Bars are test count; the line is total duration in seconds. The suite tripled in size without leaving the second-scale.
+
+### Test layers
+
+```mermaid
+pie showData title Test layers
+    "Vitest unit and integration" : 52
+    "Playwright smoke" : 4
+    "Playwright gated (happy path)" : 1
+```
+
+### The product
+
+<p align="center">
+  <img src="docs/img/welcome.png" alt="Welcome page: Automate the web, one node at a time." width="90%" />
+</p>
+<p align="center"><sub>Welcome page shown before sign-in.</sub></p>
+
+<p align="center">
+  <img src="docs/img/editor.png" alt="Workflow editor: canvas with Flipkart HDMI-cable graph, console tab underneath, toolbar on the right." width="90%" />
+</p>
+<p align="center"><sub>Editor with canvas, bottom panel (Browser, Console, Suggest) and node toolbar.</sub></p>
 
 <table align="center">
 <tr>
-<td align="center"><em>Chart: average run duration by graph size.</em></td>
-<td align="center"><em>Chart: per-node success rate.</em></td>
-<td align="center"><em>Chart: Browserbase minutes per run.</em></td>
+<td width="50%" align="center">
+<img src="docs/img/suggest.png" alt="Suggest tab showing a finding about an unused Observe node and an input to ask for a flow." width="100%" />
+<br /><sub>Suggest tab: analyzer findings and an intent box that generates a flow.</sub>
+</td>
+<td width="50%" align="center">
+<img src="docs/img/console.png" alt="Console tab showing DONE step outputs per node." width="100%" />
+<br /><sub>Console tab: per-node outputs streamed from the running task.</sub>
+</td>
 </tr>
 </table>
 
-<!-- TODO: swap the caption rows above for real image rows, for example:
-<tr>
-  <td><img src="docs/img/chart-duration.png" alt="Run duration" /></td>
-  <td><img src="docs/img/chart-success.png" alt="Success rate" /></td>
-  <td><img src="docs/img/chart-cost.png" alt="Browserbase minutes" /></td>
-</tr>
--->
-
-<table align="center">
-<tr>
-<td align="center"><em>Screenshot: the workflow editor with canvas, logs and inspector.</em></td>
-<td align="center"><em>Screenshot: a run in progress with the Live View link.</em></td>
-<td align="center"><em>Screenshot: the welcome page.</em></td>
-</tr>
-</table>
+<p align="center">
+  <img src="docs/img/live-view.png" alt="Browserbase session replay showing the Flipkart HDMI cable search results page." width="90%" />
+</p>
+<p align="center"><sub>Browserbase Live View of a completed run.</sub></p>
 
 <!-- TODO: swap the caption rows above for real image rows -->
 
