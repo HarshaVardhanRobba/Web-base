@@ -1,9 +1,10 @@
 "use client"
 
-import { Monitor, Terminal } from "lucide-react"
+import { Monitor, Sparkles, Terminal } from "lucide-react"
 import { useState } from "react"
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { SuggestPanel } from "@/workflows/components/suggest-panel"
 import { useLatestRun } from "@/workflows/components/workflow-runs-provider"
 
 // The bottom pane under the canvas. Two tabs: Browser (default) shows the
@@ -11,13 +12,14 @@ import { useLatestRun } from "@/workflows/components/workflow-runs-provider"
 // run steps. A run that has not started yet shows an empty-state in both tabs
 // rather than a broken iframe or a stray log.
 export function BottomPanel() {
-  const [tab, setTab] = useState<"browser" | "console">("browser")
+  type Tab = "browser" | "console" | "suggest"
+  const [tab, setTab] = useState<Tab>("browser")
   const { steps, sessionUrl, isLive } = useLatestRun()
 
   return (
     <Tabs
       value={tab}
-      onValueChange={(next) => setTab(next as "browser" | "console")}
+      onValueChange={(next) => setTab(next as Tab)}
       className="size-full gap-0"
     >
       <TabsList className="m-2 w-fit bg-background">
@@ -28,6 +30,10 @@ export function BottomPanel() {
         <TabsTrigger value="console" className="gap-1.5">
           <Terminal className="size-3.5" />
           Console
+        </TabsTrigger>
+        <TabsTrigger value="suggest" className="gap-1.5">
+          <Sparkles className="size-3.5" />
+          Suggest
         </TabsTrigger>
       </TabsList>
 
@@ -83,6 +89,10 @@ export function BottomPanel() {
             ))}
           </ul>
         )}
+      </TabsContent>
+
+      <TabsContent value="suggest" className="min-h-0 flex-1">
+        <SuggestPanel />
       </TabsContent>
     </Tabs>
   )
