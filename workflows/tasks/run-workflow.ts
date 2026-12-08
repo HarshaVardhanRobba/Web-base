@@ -1,6 +1,6 @@
 import { logger, metadata, task, wait } from "@trigger.dev/sdk"
 import toposort from "toposort"
-import { createBrowser, sessionUrl } from "../lib/browserbase"
+import { createBrowser, getLiveViewUrl } from "../lib/browserbase"
 import { interpolate } from "../lib/interpolate"
 import { VerificationRequiredError } from "../lib/verification"
 import { nodeExecutors } from "../nodes/node-executors"
@@ -85,14 +85,17 @@ export const runWorkflowTask = task({
     let published = false
 
     // The session id only exists once a node has opened the browser, so the
-    // Live View link goes out on the first step that needs one.
-    const publishSession = () => {
+    // Live View link goes out on the first step that needs one. getLiveViewUrl
+    // calls bb.sessions.debug(id), which returns the embeddable fullscreen URL
+    // a viewer can open without being signed into Browserbase.
+    const publishSession = async () => {
       const id = browser.sessionId()
 
       if (id && !published) {
         published = true
-        metadata.set("sessionUrl", sessionUrl(id))
-        logger.log(`Watch this run at ${sessionUrl(id)}`)
+        const url = await getLiveViewUrl(id)
+        metadata.set("sessionUrl", url)
+        logger.log(`Watch this run at ${url}`)
       }
     }
 
@@ -148,7 +151,7 @@ export const runWorkflowTask = task({
               publicToken: token.publicAccessToken,
             } satisfies PendingVerification)
             publish()
-            publishSession()
+            await publishSession()
             await metadata.flush()
 
             logger.log(`Waiting on manual verification at ${error.url}`, {
@@ -184,7 +187,7 @@ export const runWorkflowTask = task({
           // A thrown run has no output for the canvas to fall back on, so this
           // flush is the only way the failed status ever reaches it.
           await metadata.flush()
-          publishSession()
+          await publishSession()
 
           logger.error(`Step failed: ${node.data.title}`, {
             error: error instanceof Error ? error.message : String(error),
@@ -196,16 +199,17 @@ export const runWorkflowTask = task({
         }
 
         publish()
-        publishSession()
+        await publishSession()
       }
 
       // Returning the steps as well as publishing them means a run that
       // finishes has its final state in the output, whatever the last flush
       // managed to send.
+      const finalSessionId = browser.sessionId()
       return {
         steps,
-        sessionUrl: browser.sessionId()
-          ? sessionUrl(browser.sessionId()!)
+        sessionUrl: finalSessionId
+          ? await getLiveViewUrl(finalSessionId)
           : undefined,
       }
     } finally {

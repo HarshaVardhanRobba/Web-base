@@ -1,9 +1,27 @@
+import Browserbase from "@browserbasehq/sdk"
 import { Stagehand } from "@browserbasehq/stagehand"
 
-// A Browserbase session id resolves to its Live View while the run is going and
-// to the replay, logs, and network afterwards.
-export function sessionUrl(sessionId: string) {
-  return `https://www.browserbase.com/sessions/${sessionId}`
+// Browserbase documents a dedicated call for the embeddable Live View URL:
+// bb.sessions.debug(id).debuggerFullscreenUrl. The old dashboard template
+// (https://www.browserbase.com/sessions/<id>) only works once the viewer is
+// signed into the account that owns the session, so a workflow operator who
+// is not logged into Browserbase would see a redirect to sign-in instead of
+// the browser. The fullscreen Live View URL opens straight into the session.
+// Kept as a fallback so a transient failure of the debug call does not break
+// the run; the metadata is best-effort and the UI handles its absence.
+const DASHBOARD_FALLBACK = (sessionId: string) =>
+  `https://www.browserbase.com/sessions/${sessionId}`
+
+export async function getLiveViewUrl(sessionId: string): Promise<string> {
+  const apiKey = process.env.BROWSERBASE_API_KEY
+  if (!apiKey) return DASHBOARD_FALLBACK(sessionId)
+  try {
+    const bb = new Browserbase({ apiKey })
+    const debug = await bb.sessions.debug(sessionId)
+    return debug.debuggerFullscreenUrl ?? DASHBOARD_FALLBACK(sessionId)
+  } catch {
+    return DASHBOARD_FALLBACK(sessionId)
+  }
 }
 
 export type BrowserHandle = {
