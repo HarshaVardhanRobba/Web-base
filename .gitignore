@@ -31,6 +31,14 @@ pnpm-debug.log*
 # env files (can opt-in for committing if needed)
 .env*
 env.local
+# The example is committed so new contributors have a template.
+!.env.example
+
+# playwright
+/playwright-report
+/test-results
+/blob-report
+/playwright/.cache
 
 # typescript
 *.tsbuildinfo
