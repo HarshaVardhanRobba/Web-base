@@ -64,23 +64,36 @@ export function useWorkflowRuns() {
 // finished run has its final steps in the output, which is the state the task
 // guarantees; a run still going has only published metadata to fall back on.
 export function useLatestRunSteps(): { steps: RunStep[]; isLive: boolean } {
+  const { steps, isLive } = useLatestRun()
+  return { steps, isLive }
+}
+
+// Everything the bottom panel needs from the most recent run: steps for the
+// Console tab, sessionUrl for the Browser tab iframe, and whether the run is
+// still going so the UI can show a Connecting spinner instead of an empty
+// state.
+export function useLatestRun(): {
+  steps: RunStep[]
+  sessionUrl: string | undefined
+  isLive: boolean
+} {
   const { runs } = useWorkflowRuns()
 
   return useMemo(() => {
-    // The subscription does not promise an order, so the newest run is the one
-    // with the latest createdAt rather than the first or last in the array.
     const latest = runs.reduce<(typeof runs)[number] | undefined>(
       (newest, run) =>
         !newest || run.createdAt > newest.createdAt ? run : newest,
       undefined
     )
 
-    if (!latest) return { steps: [], isLive: false }
+    if (!latest) return { steps: [], sessionUrl: undefined, isLive: false }
 
-    const published = latest.metadata?.steps as RunStep[] | undefined
+    const publishedSteps = latest.metadata?.steps as RunStep[] | undefined
+    const publishedSession = latest.metadata?.sessionUrl as string | undefined
 
     return {
-      steps: latest.output?.steps ?? published ?? [],
+      steps: latest.output?.steps ?? publishedSteps ?? [],
+      sessionUrl: publishedSession ?? latest.output?.sessionUrl,
       isLive: LIVE_STATUSES.includes(latest.status),
     }
   }, [runs])

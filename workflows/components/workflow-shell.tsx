@@ -3,6 +3,7 @@ import {
   ResizablePanel,
   ResizablePanelGroup,
 } from "@/components/ui/resizable"
+import { BottomPanel } from "@/workflows/components/bottom-panel"
 import { Canvas } from "@/workflows/components/canvas"
 import { RightSidebar } from "@/workflows/components/right-sidebar"
 
@@ -15,10 +16,8 @@ export function WorkflowShell({ workflowId }: { workflowId: string }) {
             <Canvas />
           </ResizablePanel>
           <ResizableHandle withHandle />
-          <ResizablePanel defaultSize="8rem" minSize="6rem">
-            <div className="flex size-full items-center justify-center text-sm text-muted-foreground">
-              Logs
-            </div>
+          <ResizablePanel defaultSize="20rem" minSize="10rem">
+            <BottomPanel />
           </ResizablePanel>
         </ResizablePanelGroup>
       </ResizablePanel>
