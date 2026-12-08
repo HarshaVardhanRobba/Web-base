@@ -12,6 +12,12 @@ import "@/workflows/lib/trigger-client";
 import {createWorkflow, deleteWorkflow, saveWorkflowGraph} from "@/workflows/test-data-lib/data";
 
 import {WorkflowGraph} from "@/lib/db/schema";
+import {
+  buildPrompt,
+  parseProposal,
+  validateProposal,
+  type ProposedGraph,
+} from "@/workflows/lib/suggest-flow";
 
 
 if (!process.env.LIVEBLOCKS_SECRET_KEY) {
@@ -104,52 +110,66 @@ export async function cancelWorkflowRunAction(runId: string) {
 // OpenAI, a validated ProposedGraph comes back. The client renders a preview
 // and only mutates the canvas when the user confirms. The model never sees the
 // Clerk orgId or any secret, only the intent and the shape of the registry.
+export type SuggestFlowResult =
+  | { ok: true; proposal: ProposedGraph }
+  | { ok: false; error: string }
+
+// Returns a result instead of throwing: Next 16 masks any server-action throw
+// to a generic "Server Components render" message in production, which hides
+// the real cause (missing env var, OpenAI 4xx, model JSON shape). A returned
+// shape keeps the exact reason visible in the panel without leaking a stack.
 export async function suggestFlowAction({
   intent,
   graph,
 }: {
   intent: string
   graph: WorkflowGraph
-}) {
-  const { orgId } = await auth()
-  if (!orgId) throw new Error("No active organization")
+}): Promise<SuggestFlowResult> {
+  try {
+    const { orgId } = await auth()
+    if (!orgId) return { ok: false, error: "No active organization" }
 
-  const apiKey = process.env.OPENAI_API_KEY
-  if (!apiKey) throw new Error("OPENAI_API_KEY is not set on the server")
+    const apiKey = process.env.OPENAI_API_KEY
+    if (!apiKey) {
+      return {
+        ok: false,
+        error:
+          "OPENAI_API_KEY is not set on the Vercel server for this project.",
+      }
+    }
 
-  const { buildPrompt, parseProposal, validateProposal } = await import(
-    "@/workflows/lib/suggest-flow"
-  )
+    const prompt = buildPrompt(intent.trim().slice(0, 2000), graph)
 
-  const prompt = buildPrompt(intent.trim().slice(0, 2000), graph)
+    const response = await fetch("https://api.openai.com/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        model: "gpt-4.1-mini",
+        response_format: { type: "json_object" },
+        messages: [{ role: "user", content: prompt }],
+      }),
+    })
 
-  // response_format json_object nudges the model to return parseable JSON
-  // instead of a prose+code-block mix, which the stripping in parseProposal
-  // handles as a fallback when the model ignores the hint.
-  const response = await fetch("https://api.openai.com/v1/chat/completions", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${apiKey}`,
-    },
-    body: JSON.stringify({
-      model: "gpt-4.1-mini",
-      response_format: { type: "json_object" },
-      messages: [{ role: "user", content: prompt }],
-    }),
-  })
+    if (!response.ok) {
+      const body = await response.text()
+      return {
+        ok: false,
+        error: `OpenAI ${response.status}: ${body.slice(0, 200)}`,
+      }
+    }
 
-  if (!response.ok) {
-    const body = await response.text()
-    throw new Error(`OpenAI call failed: ${response.status} ${body.slice(0, 200)}`)
+    const data: { choices?: { message?: { content?: string } }[] } =
+      await response.json()
+    const content = data.choices?.[0]?.message?.content
+    if (!content) return { ok: false, error: "OpenAI response has no content" }
+
+    const proposal = parseProposal(content)
+    validateProposal(proposal)
+    return { ok: true, proposal }
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : String(e) }
   }
-
-  const data: { choices?: { message?: { content?: string } }[] } =
-    await response.json()
-  const content = data.choices?.[0]?.message?.content
-  if (!content) throw new Error("OpenAI response has no content")
-
-  const proposal = parseProposal(content)
-  validateProposal(proposal)
-  return proposal
 }

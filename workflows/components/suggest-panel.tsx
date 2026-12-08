@@ -46,7 +46,8 @@ export function SuggestPanel() {
         intent,
         graph: { nodes, edges },
       })
-      setProposal(result)
+      if (result.ok) setProposal(result.proposal)
+      else setError(result.error)
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
     } finally {
