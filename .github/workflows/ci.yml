@@ -1,0 +1,100 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: typecheck + lint + unit tests
+    runs-on: ubuntu-latest
+    env:
+      # Placeholder values so modules that read env at load do not throw.
+      # Real values are never stored in CI.
+      NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_test_Y2ktcGxhY2Vob2xkZXItY2xlcmsuZXhhbXBsZS5jb20k
+      CLERK_SECRET_KEY: sk_test_placeholder
+      NEXT_PUBLIC_CLERK_SIGN_IN_URL: /sign-in
+      NEXT_PUBLIC_CLERK_SIGN_UP_URL: /sign-up
+      NEXT_PUBLIC_CLERK_SIGN_IN_FALLBACK_REDIRECT_URL: /
+      NEXT_PUBLIC_CLERK_SIGN_UP_FALLBACK_REDIRECT_URL: /
+      DATABASE_URL: postgresql://user:pass@localhost:5432/ci
+      DATABASE_URL_UNPOOLED: postgresql://user:pass@localhost:5432/ci
+      TRIGGER_SECRET_KEY: tr_dev_ci_placeholder
+      BROWSERBASE_API_KEY: bb_ci_placeholder
+      OPENAI_API_KEY: sk-ci-placeholder
+      LIVEBLOCKS_SECRET_KEY: sk_dev_ci_placeholder
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Worker bundle gate
+        run: npm run check:trigger
+
+      - name: Unit and integration tests
+        run: npm test
+
+      - name: Upload Vitest artifacts on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vitest-logs
+          path: |
+            **/vitest-report.xml
+            **/*.log
+          if-no-files-found: ignore
+          retention-days: 7
+
+  smoke:
+    name: Playwright smoke (deployed URL, read-only)
+    runs-on: ubuntu-latest
+    needs: checks
+    # Smoke runs only when a base URL is provided. Set
+    # vars.PLAYWRIGHT_BASE_URL on the repository to a deployed preview or
+    # production URL that is safe for anonymous GETs. Leave it unset to skip.
+    if: ${{ vars.PLAYWRIGHT_BASE_URL != '' }}
+    env:
+      PLAYWRIGHT_BASE_URL: ${{ vars.PLAYWRIGHT_BASE_URL }}
+      CI: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium
+
+      - name: Run smoke tests
+        run: npx playwright test --project=chromium e2e/smoke
+
+      - name: Upload Playwright report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report
+          if-no-files-found: ignore
+          retention-days: 7
