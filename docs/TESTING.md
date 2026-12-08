@@ -47,6 +47,38 @@ Measured on 2026-12-07, Node 20, Windows 11, `npm test` on the committed tree.
 
 The five failing Vitest tests all live in `workflows/lib/interpolate.test.ts` and probe the placeholder resolver for prototype-chain traversal. They are deliberately kept failing; see **Known findings** below.
 
+### Charts
+
+```mermaid
+pie showData title Vitest outcome (52 tests, 3.20 s)
+    "Pass" : 47
+    "Fail (intentional, known finding)" : 5
+```
+
+```mermaid
+xychart-beta
+    title "Vitest tests per file"
+    x-axis ["interpolate", "verification", "graphvalidator", "data (PGlite)", "secrets", "parity"]
+    y-axis "Tests" 0 --> 20
+    bar [19, 11, 9, 7, 5, 1]
+```
+
+```mermaid
+xychart-beta
+    title "Suite growth: count and duration"
+    x-axis ["Before", "After"]
+    y-axis "Count / seconds" 0 --> 60
+    bar [15, 52]
+    line [1, 3.2]
+```
+
+```mermaid
+pie showData title Test layers across the project
+    "Vitest unit and integration" : 52
+    "Playwright smoke" : 4
+    "Playwright gated (happy path)" : 1
+```
+
 ## Per-file coverage
 
 ### Vitest

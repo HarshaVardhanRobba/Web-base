@@ -8,11 +8,53 @@ This page records numbers that have been measured on this codebase, and names ev
 
 | Metric | Value | Date | Setup | Method |
 | --- | --- | --- | --- | --- |
-| Vitest test count | 15 | 2026-12-07 | Node 20, Windows 11, `npm test` on the committed tree | `vitest run`; "Tests 15 passed (15)" |
-| Vitest total duration | 1.00 s | 2026-12-07 | same as above | `vitest run`; the "Duration" line in the summary |
-| Vitest file count | 3 | 2026-12-07 | same as above | `vitest run`; "Test Files 3 passed (3)" |
+| Vitest test count | 52 (47 pass, 5 fail on purpose) | 2026-12-07 | Node 20, Windows 11, `npm test` on the committed tree | `vitest run`; "Tests 47 passed, 5 failed" |
+| Vitest total duration | 3.20 s | 2026-12-07 | same as above | `vitest run`; the "Duration" line in the summary |
+| Vitest file count | 6 | 2026-12-07 | same as above | `vitest run`; "Test Files 6 passed (6)" |
+| Playwright smoke specs | 4 | 2026-12-07 | `e2e/smoke/` | file count in `e2e/smoke` |
+| Playwright gated specs | 1 | 2026-12-07 | `e2e/user-flow/` | file count in `e2e/user-flow` |
 
-The three test files are listed in [docs/TESTING.md](./TESTING.md).
+The six test files are listed in [docs/TESTING.md](./TESTING.md).
+
+### Outcome breakdown
+
+```mermaid
+pie showData title Vitest outcome (52 tests, 3.20 s)
+    "Pass" : 47
+    "Fail (intentional, known finding)" : 5
+```
+
+### Tests per file
+
+```mermaid
+xychart-beta
+    title "Vitest tests per file"
+    x-axis ["interpolate", "verification", "graphvalidator", "data (PGlite)", "secrets", "parity"]
+    y-axis "Tests" 0 --> 20
+    bar [19, 11, 9, 7, 5, 1]
+```
+
+### Suite growth
+
+Test count tripled from 15 to 52; wall time stayed inside four seconds.
+
+```mermaid
+xychart-beta
+    title "Test count and duration over time"
+    x-axis ["Before", "After"]
+    y-axis "Count / seconds" 0 --> 60
+    bar [15, 52]
+    line [1, 3.2]
+```
+
+### Test layers
+
+```mermaid
+pie showData title Test layers across the project
+    "Vitest unit and integration" : 52
+    "Playwright smoke" : 4
+    "Playwright gated (happy path)" : 1
+```
 
 ## Not measured yet
 
@@ -26,14 +68,7 @@ Each row below needs a reproducible setup and a method before it can move up to 
 | Cold-start latency from Run press to first node running | Perceived responsiveness. | A client-side timer written into run metadata. |
 | Realtime message rate per client | Capacity planning for many viewers of one run. | A browser probe. |
 
-**Coming soon.** Charts of the four metrics above.
-
-<!-- TODO: once charts exist, drop them in docs/img/ and link here:
-![Run duration by graph size](img/chart-duration.png)
-![Per-node success rate](img/chart-success.png)
-![Browserbase minutes per run](img/chart-cost.png)
-![Cold-start latency](img/chart-latency.png)
--->
+**Coming soon.** Charts of the four metrics above. Test-suite charts above are measured and rendered inline.
 
 ## Screenshots
 
@@ -54,4 +89,4 @@ npm install
 npm test
 ```
 
-The test suite does not touch the network, the database or a browser; the duration should be close to one second on any modern machine.
+The Vitest suite does not touch the network or a browser; the PGlite data test spins an in-memory Postgres. Duration should land near three seconds on any modern machine.
